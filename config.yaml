@@ -1,0 +1,90 @@
+mode: train_method # build_kg | baseline | train_method | eval
+seed: 42
+
+paths:
+  out_dir: ./out
+  kg_file: ./out/kg.pt
+  index_file: ./out/index.pt # contains Z
+  ckpt_dir: ./out/ckpt
+  results_dir: ./out/results # baseline + method JSON dumps
+
+pyhealth:
+  mimic_root: /path/to/MIMIC_III
+  dev_mode: false # true = small subset for fast smoke-tests
+  refresh_cache: false
+
+task:
+  name: readmission # drug_rec | mortality | readmission
+
+kg:
+  use_icd_hierarchy: true
+  use_atc_hierarchy: true
+  use_cooccurrence: true
+  cooccurrence_threshold: 50
+  relation_types: [is_a, co_occurs]
+  use_umls: false
+  umls:
+    umls_root: /path/to/preprocessed_umls
+    cui_expansion_hops: 1
+    max_cui_nodes: 50000 # safety cap
+
+index_pretrain:
+  d: 256
+  rgcn_layers: 2
+  link_prediction_negatives: 5
+  epochs: 30
+  lr: 1.0e-3
+  batch_size: 4096
+
+model:
+  d: 256
+  r_hop: 1
+  P_prune: 100
+  ehr_layers: 4
+  ehr_heads: 4
+  prop_layers: 2
+  prop_heads: 4
+  fusion_heads: 4
+  anchor_residual_weight: 1.0
+  dropout: 0.1
+  anchor_temperature: 0.5
+  max_token_len: 512
+  ppr_degree_penalty: 0.5
+
+ablation:
+  no_kg: false
+  no_ppr_pruning: false
+
+train:
+  epochs: 50
+  batch_size: 4 # micro-batch
+  grad_accum_steps: 8
+  amp_dtype: bfloat16 # bfloat16 | float16 | float32
+  lr: 2.0e-4
+  weight_decay: 0.05
+  warmup_pct: 0.05
+  patience: 5 # early stopping on val task metric
+  grad_clip: 1.0
+  num_workers: 2
+
+baseline:
+  drug_rec:
+    epochs: 50
+    batch_size: 64
+    lr: 1.0e-3
+  mortality:
+    epochs: 50
+    batch_size: 64
+    lr: 1.0e-3
+  readmission:
+    epochs: 50
+    batch_size: 64
+    lr: 1.0e-3
+
+logging:
+  project: kg-ehr-mimic
+  entity: null # wandb username
+  run_name: null
+  mode: disabled # online | offline | disabled
+  log_every_n_steps: 50
+  watch_model: false
